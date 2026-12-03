@@ -17,7 +17,14 @@ header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px
 .brand{font-weight:750;font-size:19px;letter-spacing:-.4px}.brand small{display:block;color:var(--muted);font-size:11px;font-weight:500;letter-spacing:.3px}
 button,.filebtn,select{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:11px;padding:10px 12px}
 button.primary{background:var(--accent);border-color:var(--accent);color:white;font-weight:650}button:active,.filebtn:active{transform:scale(.98)}button:disabled{opacity:.45}
-main{max-width:900px;margin:auto;padding:14px;display:grid;gap:12px}
+main{max-width:900px;margin:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.dropdown{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.dropdown summary{list-style:none;cursor:pointer;padding:14px 15px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dropdown summary::-webkit-details-marker{display:none}
+.dropdown summary:after{content:"⌄";font-size:20px;color:var(--muted);transition:transform .18s}
+.dropdown[open] summary:after{transform:rotate(180deg)}
+.dropdown summary .hint{font-size:12px;font-weight:500;color:var(--muted);margin-left:auto}
+.dropdown .inside{border-top:1px solid var(--line)}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px}.toolbar button,.filebtn{font-size:14px;padding:9px 11px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
 .meta{padding:12px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
@@ -30,19 +37,13 @@ main{max-width:900px;margin:auto;padding:14px;display:grid;gap:12px}
 .muted{color:var(--muted)}.empty{text-align:center;padding:22px;color:var(--muted);font-size:14px}
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#172033;color:#fff;padding:11px 16px;border-radius:20px;font-size:13px;transition:.2s;z-index:10;max-width:90vw;text-align:center}#toast.show{opacity:1;transform:translate(-50%,0)}
 .searchrow{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}.searchrow input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px;color:var(--text)}
-@media(min-width:700px){main{grid-template-columns:minmax(0,1.6fr) minmax(260px,.8fr);align-items:start}.editorpanel{grid-row:span 2}#editor{min-height:65vh}}
+@media(min-width:700px){#editor{min-height:65vh}}
 </style>
 </head>
 <body>
 <header><div class="brand">TextWerk <small>DEIN MOBILER TEXTEDITOR</small></div><button class="primary" id="newBtn">＋ Neu</button></header>
 <main>
-<section class="panel editorpanel">
- <div class="meta"><input id="filename" aria-label="Dateiname" value="Unbenannt.txt"><select id="ext" aria-label="Dateiformat"><option value="txt">TXT</option><option value="md">Markdown</option><option value="json">JSON</option><option value="html">HTML</option><option value="yaml">YAML</option></select></div>
- <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Hier deinen Text eingeben …"></textarea>
- <div class="status"><span id="saveStatus">Noch nicht gespeichert</span><span id="counts">0 Wörter · 0 Zeichen</span></div>
-</section>
-<section class="panel">
- <div class="sectionhead"><span>Werkzeuge</span><span class="muted" style="font-size:12px;font-weight:500">Dateien & Text</span></div>
+<details class="dropdown"><summary><span>Werkzeuge</span><span class="hint">Dateien & Text</span></summary><div class="inside">
  <div class="toolbar" style="padding:12px">
   <button class="primary" id="saveBtn">Speichern</button>
   <button id="exportBtn">Exportieren</button>
@@ -55,11 +56,15 @@ main{max-width:900px;margin:auto;padding:14px;display:grid;gap:12px}
   <div class="searchrow"><input id="findText" placeholder="Suchtext"><button id="doFind">Suchen</button></div>
   <div class="searchrow"><input id="replaceText" placeholder="Ersetzen durch"><button id="doReplace">Ersetzen</button></div>
  </div>
-</section>
-<section class="panel">
- <div class="sectionhead"><span>Auf diesem iPhone</span><button id="clearBtn" style="font-size:12px;padding:6px 8px">Liste aktualisieren</button></div>
+</div></details>
+<details class="dropdown"><summary><span>Auf diesem iPhone</span><span class="hint">Gespeicherte Dateien</span></summary><div class="inside"><div style="display:flex;justify-content:flex-end;padding:8px 12px 0"><button id="clearBtn" style="font-size:12px;padding:6px 8px">Liste aktualisieren</button></div>
  <div id="files"><div class="empty">Noch keine gespeicherten Dateien.</div></div>
  <div style="padding:10px 13px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)">Lokale Entwürfe bleiben in diesem Browser gespeichert. Für iCloud oder andere Ordner bitte exportieren und in „Dateien“ sichern.</div>
+</div></details>
+<section class="panel editorpanel">
+ <div class="meta"><input id="filename" aria-label="Dateiname" value="Unbenannt.txt"><select id="ext" aria-label="Dateiformat"><option value="txt">TXT</option><option value="md">Markdown</option><option value="json">JSON</option><option value="html">HTML</option><option value="yaml">YAML</option></select></div>
+ <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Hier deinen Text eingeben …"></textarea>
+ <div class="status"><span id="saveStatus">Noch nicht gespeichert</span><span id="counts">0 Wörter · 0 Zeichen</span></div>
 </section>
 </main>
 <div id="toast" role="status"></div>
