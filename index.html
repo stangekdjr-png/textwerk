@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TextWerk">
+<link rel="manifest" href="manifest.webmanifest">
+<title>TextWerk – Texteditor</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f6fa;--panel:#fff;--text:#172033;--muted:#687386;--line:#e1e6ef;--accent:#2563eb;--accent2:#e8efff;--danger:#c0392b;--shadow:0 8px 28px #14213d12}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1422;--panel:#151f30;--text:#edf2fa;--muted:#a4b0c2;--line:#2b384c;--accent:#8ab4ff;--accent2:#203555;--danger:#ff8c82;--shadow:0 8px 28px #0005}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:750;font-size:19px;letter-spacing:-.4px}.brand small{display:block;color:var(--muted);font-size:11px;font-weight:500;letter-spacing:.3px}
+button,.filebtn,select{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:11px;padding:10px 12px}
+button.primary{background:var(--accent);border-color:var(--accent);color:white;font-weight:650}button:active,.filebtn:active{transform:scale(.98)}button:disabled{opacity:.45}
+main{max-width:900px;margin:auto;padding:14px;display:grid;gap:12px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px}.toolbar button,.filebtn{font-size:14px;padding:9px 11px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.meta{padding:12px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
+#filename{width:100%;min-width:0;border:0;background:transparent;color:var(--text);font-size:17px;font-weight:650;outline:none}
+.meta select{padding:7px 9px;font-size:13px}
+#editor{display:block;width:100%;min-height:54vh;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);padding:17px;font:15px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;tab-size:2}
+.status{display:flex;justify-content:space-between;gap:10px;padding:9px 13px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-bottom:1px solid var(--line);font-weight:700}
+#files{padding:6px 10px}.file{display:flex;align-items:center;gap:10px;padding:11px 5px;border-bottom:1px solid var(--line)}.file:last-child{border:0}.fileinfo{min-width:0;flex:1}.fileinfo strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.fileinfo small{color:var(--muted);font-size:11px}.file button{padding:7px 9px;font-size:12px}
+.muted{color:var(--muted)}.empty{text-align:center;padding:22px;color:var(--muted);font-size:14px}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#172033;color:#fff;padding:11px 16px;border-radius:20px;font-size:13px;transition:.2s;z-index:10;max-width:90vw;text-align:center}#toast.show{opacity:1;transform:translate(-50%,0)}
+.searchrow{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}.searchrow input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px;color:var(--text)}
+@media(min-width:700px){main{grid-template-columns:minmax(0,1.6fr) minmax(260px,.8fr);align-items:start}.editorpanel{grid-row:span 2}#editor{min-height:65vh}}
+</style>
+</head>
+<body>
+<header><div class="brand">TextWerk <small>DEIN MOBILER TEXTEDITOR</small></div><button class="primary" id="newBtn">＋ Neu</button></header>
+<main>
+<section class="panel editorpanel">
+ <div class="meta"><input id="filename" aria-label="Dateiname" value="Unbenannt.txt"><select id="ext" aria-label="Dateiformat"><option value="txt">TXT</option><option value="md">Markdown</option><option value="json">JSON</option><option value="html">HTML</option><option value="yaml">YAML</option></select></div>
+ <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Hier deinen Text eingeben …"></textarea>
+ <div class="status"><span id="saveStatus">Noch nicht gespeichert</span><span id="counts">0 Wörter · 0 Zeichen</span></div>
+</section>
+<section class="panel">
+ <div class="sectionhead"><span>Werkzeuge</span><span class="muted" style="font-size:12px;font-weight:500">Dateien & Text</span></div>
+ <div class="toolbar" style="padding:12px">
+  <button class="primary" id="saveBtn">Speichern</button>
+  <button id="exportBtn">Exportieren</button>
+  <label class="filebtn" for="importFile">Importieren</label><input id="importFile" type="file" accept=".txt,.md,.markdown,.json,.html,.htm,.yaml,.yml,text/*,application/json" hidden>
+  <button id="shareBtn">Teilen</button>
+  <button id="findBtn">Suchen / Ersetzen</button>
+  <button id="copyBtn">Alles kopieren</button>
+ </div>
+ <div id="searchTools" hidden style="padding:0 12px 12px">
+  <div class="searchrow"><input id="findText" placeholder="Suchtext"><button id="doFind">Suchen</button></div>
+  <div class="searchrow"><input id="replaceText" placeholder="Ersetzen durch"><button id="doReplace">Ersetzen</button></div>
+ </div>
+</section>
+<section class="panel">
+ <div class="sectionhead"><span>Auf diesem iPhone</span><button id="clearBtn" style="font-size:12px;padding:6px 8px">Liste aktualisieren</button></div>
+ <div id="files"><div class="empty">Noch keine gespeicherten Dateien.</div></div>
+ <div style="padding:10px 13px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)">Lokale Entwürfe bleiben in diesem Browser gespeichert. Für iCloud oder andere Ordner bitte exportieren und in „Dateien“ sichern.</div>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id);
+const DB='textwerk-db', STORE='documents'; let db, currentId=null, timer=null;
+function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
+function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE)}
+function allDocs(){return new Promise((res,rej)=>{const r=tx().getAll();r.onsuccess=()=>res(r.result.sort((a,b)=>b.updated-a.updated));r.onerror=()=>rej(r.error)})}
+function putDoc(d){return new Promise((res,rej)=>{const r=tx('readwrite').put(d);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+function deleteDoc(id){return new Promise((res,rej)=>{const r=tx('readwrite').delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+function extension(){return $('ext').value}
+function cleanName(){let n=$('filename').value.trim()||'Unbenannt';n=n.replace(/\.(txt|md|markdown|json|html|htm|yaml|yml)$/i,'');return n+'.'+extension()}
+function updateCounts(){const s=$('editor').value;const words=(s.trim().match(/\S+/g)||[]).length;$('counts').textContent=words+' Wörter · '+s.length+' Zeichen'}
+function setDoc(d){currentId=d?.id||null;$('filename').value=(d?.name||'Unbenannt.txt').replace(/\.[^.]+$/,'');$('ext').value=(d?.name||'').split('.').pop().toLowerCase();if(!['txt','md','json','html','yaml'].includes($('ext').value))$('ext').value='txt';$('editor').value=d?.content||'';$('saveStatus').textContent=d?'Gespeichert':'Neuer Entwurf';updateCounts()}
+async function save(){const d={id:currentId||crypto.randomUUID(),name:cleanName(),content:$('editor').value,updated:Date.now()};await putDoc(d);currentId=d.id;$('saveStatus').textContent='Gespeichert · '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});await renderFiles();return d}
+async function renderFiles(){const docs=await allDocs();$('files').innerHTML='';if(!docs.length){$('files').innerHTML='<div class="empty">Noch keine gespeicherten Dateien.</div>';return}for(const d of docs){const row=document.createElement('div');row.className='file';const info=document.createElement('div');info.className='fileinfo';const title=document.createElement('strong');title.textContent=d.name;const sub=document.createElement('small');sub.textContent=new Date(d.updated).toLocaleString('de-DE')+' · '+d.content.length+' Zeichen';info.append(title,sub);const open=document.createElement('button');open.textContent='Öffnen';open.onclick=()=>{setDoc(d);window.scrollTo({top:0,behavior:'smooth'})};const del=document.createElement('button');del.textContent='Löschen';del.onclick=async()=>{if(confirm('„'+d.name+'“ wirklich löschen?')){await deleteDoc(d.id);if(currentId===d.id)setDoc(null);renderFiles();toast('Datei gelöscht')}};row.append(info,open,del);$('files').append(row)}}
+function download(d){const blob=new Blob([d.content],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=d.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+$('newBtn').onclick=()=>{if($('editor').value.trim()&&!confirm('Neuen Text beginnen? Ungespeicherte Änderungen gehen verloren.'))return;setDoc(null);$('filename').value='Unbenannt';$('editor').focus()};
+$('saveBtn').onclick=async()=>{await save();toast('Auf diesem iPhone gespeichert')};
+$('exportBtn').onclick=async()=>{const d=await save();download(d);toast('Datei zum Export vorbereitet')};
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const text=await f.text();const ext=(f.name.split('.').pop()||'txt').toLowerCase();$('filename').value=f.name.replace(/\.[^.]+$/,'');$('ext').value=['txt','md','json','html','yaml'].includes(ext)?ext:'txt';$('editor').value=text;currentId=null;updateCounts();$('saveStatus').textContent='Importiert – noch nicht gespeichert';toast('Datei geöffnet');e.target.value=''};
+$('shareBtn').onclick=async()=>{const d=await save();const file=new File([d.content],d.name,{type:'text/plain'});if(navigator.share&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:d.name})}catch(e){}}else download(d)};
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('editor').value);toast('Text kopiert')}catch(e){$('editor').select();document.execCommand('copy');toast('Text kopiert')}};
+$('findBtn').onclick=()=>$('searchTools').hidden=!$('searchTools').hidden;
+$('doFind').onclick=()=>{const q=$('findText').value;if(!q)return;const s=$('editor'),i=s.value.indexOf(q);if(i<0){toast('Nicht gefunden');return}s.focus();s.setSelectionRange(i,i+q.length)};
+$('doReplace').onclick=()=>{const q=$('findText').value;if(!q)return;const s=$('editor');const before=s.value;const after=before.split(q).join($('replaceText').value);s.value=after;updateCounts();toast(before===after?'Keine Treffer':'Ersetzungen durchgeführt');scheduleSave()};
+$('clearBtn').onclick=renderFiles;
+$('editor').addEventListener('input',()=>{updateCounts();$('saveStatus').textContent='Änderungen nicht gespeichert';scheduleSave()});
+$('filename').addEventListener('input',()=>{$('saveStatus').textContent='Änderungen nicht gespeichert';scheduleSave()});
+$('ext').addEventListener('change',()=>{$('saveStatus').textContent='Format geändert – bitte speichern'});
+function scheduleSave(){clearTimeout(timer);timer=setTimeout(async()=>{if(currentId)await save();},900)}
+(async()=>{try{db=await openDB();await renderFiles();updateCounts();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});}catch(e){toast('Lokaler Speicher konnte nicht gestartet werden')}})();
+</script>
+</body></html>
