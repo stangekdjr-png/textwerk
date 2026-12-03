@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="TextWerk">
 <link rel="manifest" href="manifest.webmanifest">
 <title>TextWerk – Texteditor</title>
+<meta name="textwerk-version" content="1.3">
 <style>
 :root{color-scheme:light dark;--bg:#f4f6fa;--panel:#fff;--text:#172033;--muted:#687386;--line:#e1e6ef;--accent:#2563eb;--accent2:#e8efff;--danger:#c0392b;--shadow:0 8px 28px #14213d12}
 @media(prefers-color-scheme:dark){:root{--bg:#0d1422;--panel:#151f30;--text:#edf2fa;--muted:#a4b0c2;--line:#2b384c;--accent:#8ab4ff;--accent2:#203555;--danger:#ff8c82;--shadow:0 8px 28px #0005}}
@@ -30,7 +31,7 @@ main{max-width:900px;margin:auto;padding:14px;display:flex;flex-direction:column
 .meta{padding:12px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
 #filename{width:100%;min-width:0;border:0;background:transparent;color:var(--text);font-size:17px;font-weight:650;outline:none}
 .meta select{padding:7px 9px;font-size:13px}
-#editor{display:block;width:100%;min-height:54vh;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);padding:17px;font:15px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;tab-size:2}
+#editor{display:block;width:100%;min-height:54vh;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);padding:17px;font:15px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;tab-size:4;white-space:pre;overflow-wrap:normal;word-break:normal;overflow-x:auto}
 .status{display:flex;justify-content:space-between;gap:10px;padding:9px 13px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
 .sectionhead{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-bottom:1px solid var(--line);font-weight:700}
 #files{padding:6px 10px}.file{display:flex;align-items:center;gap:10px;padding:11px 5px;border-bottom:1px solid var(--line)}.file:last-child{border:0}.fileinfo{min-width:0;flex:1}.fileinfo strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.fileinfo small{color:var(--muted);font-size:11px}.file button{padding:7px 9px;font-size:12px}
@@ -46,7 +47,7 @@ main{max-width:900px;margin:auto;padding:14px;display:flex;flex-direction:column
 <details class="dropdown"><summary><span>Werkzeuge</span><span class="hint">Dateien & Text</span></summary><div class="inside">
  <div class="toolbar" style="padding:12px">
   <button class="primary" id="saveBtn">Speichern</button>
-  <button id="exportBtn">Exportieren</button>
+  <button id="exportBtn">Im TextWerk-Ordner sichern</button>
   <label class="filebtn" for="importFile">Importieren</label><input id="importFile" type="file" accept=".txt,.md,.markdown,.json,.html,.htm,.yaml,.yml,text/*,application/json" hidden>
   <button id="shareBtn">Teilen</button>
   <button id="findBtn">Suchen / Ersetzen</button>
@@ -59,18 +60,18 @@ main{max-width:900px;margin:auto;padding:14px;display:flex;flex-direction:column
 </div></details>
 <details class="dropdown"><summary><span>Auf diesem iPhone</span><span class="hint">Gespeicherte Dateien</span></summary><div class="inside"><div style="display:flex;justify-content:flex-end;padding:8px 12px 0"><button id="clearBtn" style="font-size:12px;padding:6px 8px">Liste aktualisieren</button></div>
  <div id="files"><div class="empty">Noch keine gespeicherten Dateien.</div></div>
- <div style="padding:10px 13px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)">Lokale Entwürfe bleiben in diesem Browser gespeichert. Für iCloud oder andere Ordner bitte exportieren und in „Dateien“ sichern.</div>
+ <div style="padding:10px 13px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)">Lokale Entwürfe bleiben in diesem Browser gespeichert. Export: Im iOS-Menü „In Dateien sichern“ wählen und den Ordner iPhone › TextWerk › 02_ Textdateien auswählen.</div>
 </div></details>
 <section class="panel editorpanel">
  <div class="meta"><input id="filename" aria-label="Dateiname" value="Unbenannt.txt"><select id="ext" aria-label="Dateiformat"><option value="txt">TXT</option><option value="md">Markdown</option><option value="json">JSON</option><option value="html">HTML</option><option value="yaml">YAML</option></select></div>
- <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Hier deinen Text eingeben …"></textarea>
+ <textarea id="editor" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Hier deinen Text eingeben …"></textarea>
  <div class="status"><span id="saveStatus">Noch nicht gespeichert</span><span id="counts">0 Wörter · 0 Zeichen</span></div>
 </section>
 </main>
 <div id="toast" role="status"></div>
 <script>
 const $=id=>document.getElementById(id);
-const DB='textwerk-db', STORE='documents'; let db, currentId=null, timer=null;
+const DB='textwerk-db', STORE='documents'; let db, currentId=null, timer=null, currentNewline='\\n';
 function toast(s){const t=$('toast');t.textContent=s;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
 function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE,{keyPath:'id'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE)}
@@ -80,20 +81,22 @@ function deleteDoc(id){return new Promise((res,rej)=>{const r=tx('readwrite').de
 function extension(){return $('ext').value}
 function cleanName(){let n=$('filename').value.trim()||'Unbenannt';n=n.replace(/\.(txt|md|markdown|json|html|htm|yaml|yml)$/i,'');return n+'.'+extension()}
 function updateCounts(){const s=$('editor').value;const words=(s.trim().match(/\S+/g)||[]).length;$('counts').textContent=words+' Wörter · '+s.length+' Zeichen'}
-function setDoc(d){currentId=d?.id||null;$('filename').value=(d?.name||'Unbenannt.txt').replace(/\.[^.]+$/,'');$('ext').value=(d?.name||'').split('.').pop().toLowerCase();if(!['txt','md','json','html','yaml'].includes($('ext').value))$('ext').value='txt';$('editor').value=d?.content||'';$('saveStatus').textContent=d?'Gespeichert':'Neuer Entwurf';updateCounts()}
-async function save(){const d={id:currentId||crypto.randomUUID(),name:cleanName(),content:$('editor').value,updated:Date.now()};await putDoc(d);currentId=d.id;$('saveStatus').textContent='Gespeichert · '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});await renderFiles();return d}
+function setDoc(d){currentNewline=d?.newline||'\\n';currentId=d?.id||null;$('filename').value=(d?.name||'Unbenannt.txt').replace(/\.[^.]+$/,'');$('ext').value=(d?.name||'').split('.').pop().toLowerCase();if(!['txt','md','json','html','yaml'].includes($('ext').value))$('ext').value='txt';$('editor').value=d?.content||'';$('saveStatus').textContent=d?'Gespeichert':'Neuer Entwurf';updateCounts()}
+async function save(){const name=cleanName();let id=currentId;if(!id){const sameName=(await allDocs()).find(x=>x.name.toLowerCase()===name.toLowerCase());if(sameName){if(confirm('Eine lokale TextWerk-Datei mit diesem Namen existiert bereits. Soll sie aktualisiert werden?'))id=sameName.id;}}const d={id:id||crypto.randomUUID(),name,content:$('editor').value,newline:currentNewline,updated:Date.now()};await putDoc(d);currentId=d.id;$('saveStatus').textContent='Gespeichert · '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});await renderFiles();return d}
 async function renderFiles(){const docs=await allDocs();$('files').innerHTML='';if(!docs.length){$('files').innerHTML='<div class="empty">Noch keine gespeicherten Dateien.</div>';return}for(const d of docs){const row=document.createElement('div');row.className='file';const info=document.createElement('div');info.className='fileinfo';const title=document.createElement('strong');title.textContent=d.name;const sub=document.createElement('small');sub.textContent=new Date(d.updated).toLocaleString('de-DE')+' · '+d.content.length+' Zeichen';info.append(title,sub);const open=document.createElement('button');open.textContent='Öffnen';open.onclick=()=>{setDoc(d);window.scrollTo({top:0,behavior:'smooth'})};const del=document.createElement('button');del.textContent='Löschen';del.onclick=async()=>{if(confirm('„'+d.name+'“ wirklich löschen?')){await deleteDoc(d.id);if(currentId===d.id)setDoc(null);renderFiles();toast('Datei gelöscht')}};row.append(info,open,del);$('files').append(row)}}
-function download(d){const blob=new Blob([d.content],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=d.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function makeExportFile(d){const output=d.content.replace(/\\n/g,d.newline||'\\n');return new File([output],d.name,{type:'text/plain;charset=utf-8'})}
+async function exportToFiles(d){const file=makeExportFile(d);if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){try{await navigator.share({files:[file],title:d.name});toast('Datei zum Sichern bereitgestellt. In Dateien den TextWerk-Ordner auswählen.');return}catch(e){if(e.name==='AbortError')return;}}const blob=new Blob([file],{type:file.type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=d.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);toast('Datei heruntergeladen. Anschließend in Dateien verschieben.')}
 $('newBtn').onclick=()=>{if($('editor').value.trim()&&!confirm('Neuen Text beginnen? Ungespeicherte Änderungen gehen verloren.'))return;setDoc(null);$('filename').value='Unbenannt';$('editor').focus()};
 $('saveBtn').onclick=async()=>{await save();toast('Auf diesem iPhone gespeichert')};
-$('exportBtn').onclick=async()=>{const d=await save();download(d);toast('Datei zum Export vorbereitet')};
-$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const text=await f.text();const ext=(f.name.split('.').pop()||'txt').toLowerCase();$('filename').value=f.name.replace(/\.[^.]+$/,'');$('ext').value=['txt','md','json','html','yaml'].includes(ext)?ext:'txt';$('editor').value=text;currentId=null;updateCounts();$('saveStatus').textContent='Importiert – noch nicht gespeichert';toast('Datei geöffnet');e.target.value=''};
-$('shareBtn').onclick=async()=>{const d=await save();const file=new File([d.content],d.name,{type:'text/plain'});if(navigator.share&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:d.name})}catch(e){}}else download(d)};
+$('exportBtn').onclick=async()=>{const d=await save();await exportToFiles(d)};
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const text=await f.text();const ext=(f.name.split('.').pop()||'txt').toLowerCase();$('filename').value=f.name.replace(/\.[^.]+$/,'');$('ext').value=['txt','md','json','html','yaml'].includes(ext)?ext:'txt';currentNewline=/\\r\\n/.test(text)?'\\r\\n':'\\n';$('editor').value=text;const existing=(await allDocs()).find(x=>x.name.toLowerCase()===f.name.toLowerCase());currentId=existing?.id||null;updateCounts();$('saveStatus').textContent=existing?'Importiert – vorhandene lokale Datei erkannt':'Importiert – noch nicht gespeichert';toast(existing?'Vorhandene lokale Datei erkannt':'Datei geöffnet');e.target.value=''};
+$('shareBtn').onclick=async()=>{const d=await save();const file=makeExportFile(d);if(navigator.share&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:d.name})}catch(e){}}else await exportToFiles(d)};
 $('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('editor').value);toast('Text kopiert')}catch(e){$('editor').select();document.execCommand('copy');toast('Text kopiert')}};
 $('findBtn').onclick=()=>$('searchTools').hidden=!$('searchTools').hidden;
 $('doFind').onclick=()=>{const q=$('findText').value;if(!q)return;const s=$('editor'),i=s.value.indexOf(q);if(i<0){toast('Nicht gefunden');return}s.focus();s.setSelectionRange(i,i+q.length)};
 $('doReplace').onclick=()=>{const q=$('findText').value;if(!q)return;const s=$('editor');const before=s.value;const after=before.split(q).join($('replaceText').value);s.value=after;updateCounts();toast(before===after?'Keine Treffer':'Ersetzungen durchgeführt');scheduleSave()};
 $('clearBtn').onclick=renderFiles;
+$('editor').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const s=e.currentTarget,a=s.selectionStart,b=s.selectionEnd;s.setRangeText('\\t',a,b,'end');s.dispatchEvent(new Event('input',{bubbles:true}));}});
 $('editor').addEventListener('input',()=>{updateCounts();$('saveStatus').textContent='Änderungen nicht gespeichert';scheduleSave()});
 $('filename').addEventListener('input',()=>{$('saveStatus').textContent='Änderungen nicht gespeichert';scheduleSave()});
 $('ext').addEventListener('change',()=>{$('saveStatus').textContent='Format geändert – bitte speichern'});
